@@ -4,6 +4,7 @@
  * Idempotente: pode ser executado mais de uma vez.
  * Não cria usuários administradores (use `npm run admin:create`).
  */
+import "../scripts/load-env";
 import { PrismaClient, type PetSize } from "@prisma/client";
 
 const prisma = new PrismaClient();

@@ -6,6 +6,7 @@
  * Uso:
  *   npm run admin:create -- --email dono@exemplo.com --name "Nome do Dono"
  */
+import "./load-env";
 import { PrismaClient } from "@prisma/client";
 import { hash } from "@node-rs/argon2";
 import readline from "node:readline";
@@ -15,7 +16,14 @@ const prisma = new PrismaClient();
 
 function arg(name: string) {
   const i = process.argv.indexOf(`--${name}`);
-  return i > -1 ? process.argv[i + 1] : undefined;
+  if (i === -1) return undefined;
+  // Junta as palavras até o próximo "--" (alguns terminais do Windows separam "Nome Sobrenome").
+  const parts: string[] = [];
+  for (const v of process.argv.slice(i + 1)) {
+    if (v.startsWith("--")) break;
+    parts.push(v);
+  }
+  return parts.length ? parts.join(" ") : undefined;
 }
 
 function askHidden(question: string): Promise<string> {
