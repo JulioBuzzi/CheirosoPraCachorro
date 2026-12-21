@@ -72,7 +72,7 @@ tests/                   testes automatizados (banco PostgreSQL real)
 
 ## 4. Instalação e execução local
 
-Pré-requisitos: Node.js 20 ou mais recente e PostgreSQL 14 ou mais recente.
+Pré-requisitos: Node.js 22.12 ou mais recente (versão LTS; versões antigas quebram o Tailwind) e PostgreSQL 14 ou mais recente.
 
 ```bash
 npm install
