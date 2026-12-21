@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #eef7fd;
+  --color-brand-100: #e8f5fd;
+  --color-brand: #65b9ed;
+  --color-brand-600: #319bd5;
+  --color-brand-700: #1a6fa6;
+  --color-pink: #f49ac2;
+  --color-pink-600: #e57aa9;
+  --color-pink-50: #fff5f8;
+  --color-pink-700: #b83b76; /* rosa acessível para texto (contraste AA) */
+  --color-ink: #384454;
+  --color-ink-soft: #5b6676;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), var(--font-body), ui-sans-serif, sans-serif;
+  --radius-4xl: 2rem;
+  --shadow-soft: 0 10px 30px -12px rgb(49 155 213 / 0.35);
+  --shadow-pink: 0 10px 30px -12px rgb(244 154 194 / 0.6);
+  --animate-wiggle: wiggle 0.6s ease-in-out;
+  --animate-float: float 4s ease-in-out infinite;
+  --animate-pop: pop 0.35s ease-out;
+
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-8deg); }
+    75% { transform: rotate(8deg); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  @keyframes pop {
+    0% { transform: scale(0.9); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-white text-ink antialiased; }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  a { @apply transition-colors; }
+  :focus-visible { @apply outline-3 outline-offset-2 outline-brand-600 rounded-md; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+}
+
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-bold transition-all duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer; }
+
+@utility btn-primary { @apply btn bg-pink text-ink shadow-pink hover:-translate-y-0.5 hover:bg-pink-600; }
+
+@utility btn-secondary { @apply btn bg-brand text-ink shadow-soft hover:-translate-y-0.5 hover:bg-brand-600 hover:text-white; }
+
+@utility btn-outline { @apply btn border-2 border-brand-600 text-brand-700 bg-white hover:bg-brand-50; }
+
+@utility btn-ghost { @apply btn px-4 py-2 text-ink hover:bg-brand-50; }
+
+@utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+
+@utility btn-sm { @apply px-4 py-2 text-sm; }
+
+@utility card { @apply rounded-3xl bg-white shadow-[0_6px_24px_-10px_rgb(56_68_84/0.18)] ring-1 ring-ink/5; }
+
+@utility input { @apply w-full rounded-2xl border-2 border-brand-100 bg-white px-4 py-2.5 text-ink placeholder:text-ink-soft/60 focus:border-brand-600 focus:outline-none transition-colors; }
+
+@utility label { @apply mb-1 block text-sm font-bold text-ink; }
+
+@utility link { @apply font-semibold text-brand-700 underline-offset-4 hover:underline; }
+
+@utility badge { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold; }
+
+@utility section-title { @apply font-display text-3xl font-bold text-ink md:text-4xl; }
+
+@utility container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+
+@utility paw-bg {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='%2365B9ED' fill-opacity='0.08' transform='translate(40 40) rotate(-20)'%3E%3Cellipse cx='0' cy='8' rx='9' ry='7.5'/%3E%3Cellipse cx='-9' cy='-4' rx='3.6' ry='4.6'/%3E%3Cellipse cx='-3' cy='-9' rx='3.6' ry='4.6'/%3E%3Cellipse cx='4' cy='-9' rx='3.6' ry='4.6'/%3E%3Cellipse cx='10' cy='-4' rx='3.6' ry='4.6'/%3E%3C/g%3E%3C/svg%3E");
+  }

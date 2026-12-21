@@ -5,7 +5,6 @@ process.env.DATABASE_URL = url;
 process.env.DIRECT_URL = url;
 process.env.APP_URL = "http://localhost:3000";
 process.env.APP_ENV = "test";
-process.env.SESSION_SECRET = "test-secret-0123456789abcdef0123456789abcdef";
 process.env.MERCADOPAGO_MODE = "test";
 process.env.MERCADOPAGO_WEBHOOK_SECRET = "whsec_test_secret";
 

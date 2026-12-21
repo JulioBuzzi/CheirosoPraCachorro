@@ -87,4 +87,9 @@ export const mercadoPagoGateway: PaymentGateway = {
       liveMode: Boolean(p.live_mode),
     };
   },
+
+  async findPaymentIds(orderId: string) {
+    const res = await new Payment(client()).search({ options: { external_reference: orderId } });
+    return (res.results ?? []).map((r) => String(r.id)).filter(Boolean);
+  },
 };

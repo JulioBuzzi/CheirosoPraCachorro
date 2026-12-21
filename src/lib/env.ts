@@ -8,7 +8,6 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   APP_URL: z.string().url().default("http://localhost:3000"),
   APP_ENV: z.enum(["development", "test", "staging", "production"]).default("development"),
-  SESSION_SECRET: z.string().min(32, "SESSION_SECRET precisa ter pelo menos 32 caracteres"),
   MERCADOPAGO_MODE: z.enum(["test", "production"]).default("test"),
   MERCADOPAGO_TEST_ACCESS_TOKEN: z.string().optional(),
   MERCADOPAGO_PROD_ACCESS_TOKEN: z.string().optional(),
@@ -39,7 +38,6 @@ export function env(): Env {
       throw new Error("APP_ENV=production exige MERCADOPAGO_MODE=production (não publique com credenciais de teste).");
     }
     if (!e.APP_URL.startsWith("https://")) throw new Error("APP_URL deve usar HTTPS em produção.");
-    if (/dev-only|change-me/i.test(e.SESSION_SECRET)) throw new Error("Defina um SESSION_SECRET forte em produção.");
   }
   cached = e;
   return e;

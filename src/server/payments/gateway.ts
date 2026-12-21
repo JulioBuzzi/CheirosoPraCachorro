@@ -26,4 +26,6 @@ export interface PaymentGateway {
   isConfigured(): boolean;
   createPreference(input: PreferenceInput): Promise<{ id: string; checkoutUrl: string }>;
   getPayment(id: string): Promise<GatewayPayment>;
+  /** IDs de pagamentos vinculados a um pedido (busca por external_reference). */
+  findPaymentIds(orderId: string): Promise<string[]>;
 }

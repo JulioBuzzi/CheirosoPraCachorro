@@ -68,6 +68,9 @@ export class FakeGateway implements PaymentGateway {
     if (!p) throw new Error("not found");
     return p;
   }
+  async findPaymentIds(orderId: string) {
+    return [...this.payments.values()].filter((p) => p.externalReference === orderId).map((p) => p.id);
+  }
   setPayment(id: string, orderId: string, status: string, amountCents: number) {
     this.payments.set(id, {
       id,
