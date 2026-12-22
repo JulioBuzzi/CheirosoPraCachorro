@@ -4,6 +4,7 @@ import path from "node:path";
 import { env, isProduction } from "@/lib/env";
 import { badRequest, HttpError } from "@/lib/errors";
 import { randomToken } from "@/lib/crypto";
+import { logger } from "@/lib/logger";
 
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
 
@@ -31,13 +32,26 @@ export async function storeImage(file: File): Promise<string> {
   const name = `${new Date().toISOString().slice(0, 7)}/${randomToken(12)}.${type}`;
   const e = env();
   if (e.SUPABASE_URL && e.SUPABASE_SERVICE_ROLE_KEY) {
-    const res = await fetch(`${e.SUPABASE_URL}/storage/v1/object/${e.SUPABASE_STORAGE_BUCKET}/${name}`, {
+    const base = e.SUPABASE_URL.replace(/\/+$/, "");
+    const key = e.SUPABASE_SERVICE_ROLE_KEY;
+    const res = await fetch(`${base}/storage/v1/object/${e.SUPABASE_STORAGE_BUCKET}/${name}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": MIME[type], "x-upsert": "false" },
-      body: buf,
+      // `apikey` + `Authorization`: funciona tanto com a service_role (JWT) quanto com a nova "secret key" (sb_secret_...).
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": MIME[type], "x-upsert": "false" },
+      body: new Uint8Array(buf),
     });
-    if (!res.ok) throw new HttpError(502, "Falha ao enviar a imagem para o armazenamento.");
-    return `${e.SUPABASE_URL}/storage/v1/object/public/${e.SUPABASE_STORAGE_BUCKET}/${name}`;
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).slice(0, 200);
+      logger.warn("storage_upload_failed", { status: res.status, bucket: e.SUPABASE_STORAGE_BUCKET, detail });
+      const hint =
+        res.status === 401 || res.status === 403
+          ? "a chave SUPABASE_SERVICE_ROLE_KEY foi recusada"
+          : /bucket/i.test(detail) || res.status === 404
+            ? `o bucket "${e.SUPABASE_STORAGE_BUCKET}" não existe no Supabase`
+            : `o Supabase respondeu ${res.status}`;
+      throw new HttpError(502, `Falha ao enviar a imagem: ${hint}.`);
+    }
+    return `${base}/storage/v1/object/public/${e.SUPABASE_STORAGE_BUCKET}/${name}`;
   }
   if (isProduction()) throw new HttpError(503, "Armazenamento de imagens não configurado (defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY).");
   const dir = path.join(process.cwd(), "public", "uploads", path.dirname(name));
