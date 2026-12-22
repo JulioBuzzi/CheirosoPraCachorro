@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import { useToast } from "../Toast";
 
@@ -90,17 +90,21 @@ export function DeleteButton({
   );
 }
 
-/** Ajuste de estoque com seletor: [−] quantidade [+]. Negativo = saída, positivo = entrada. */
+/**
+ * Ajuste de estoque com seletor [−] estoque [+]: o número mostra o estoque e muda a cada clique.
+ * Ao salvar, envia só a diferença (entrada ou saída), registrada no histórico com o motivo.
+ */
 export function StockAdjust({ productId, currentStock }: { productId: string; currentStock: number }) {
-  const [delta, setDelta] = useState(0);
+  const [target, setTarget] = useState(currentStock);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const toast = useToast();
-  const min = -currentStock;
-  const max = 9999;
-  const clamp = (n: number) => Math.min(max, Math.max(min, Number.isFinite(n) ? Math.trunc(n) : 0));
-  const next = currentStock + delta;
+  // Quando a página recarrega com o estoque novo, o seletor volta a mostrar o valor atual.
+  useEffect(() => setTarget(currentStock), [currentStock]);
+  const max = 99999;
+  const clamp = (n: number) => Math.min(max, Math.max(0, Number.isFinite(n) ? Math.trunc(n) : 0));
+  const delta = target - currentStock;
   return (
     <form
       className="flex flex-wrap items-end gap-3"
@@ -111,7 +115,6 @@ export function StockAdjust({ productId, currentStock }: { productId: string; cu
         try {
           await api(`/api/admin/products/${productId}/stock`, { body: { delta, reason } });
           toast("Estoque ajustado!");
-          setDelta(0);
           setReason("");
           router.refresh();
         } catch (err) {
@@ -122,47 +125,48 @@ export function StockAdjust({ productId, currentStock }: { productId: string; cu
       }}
     >
       <div>
-        <span className="label" id="delta-label">Quantidade</span>
-        <div className="flex items-center gap-2" role="group" aria-labelledby="delta-label">
+        <span className="label" id="stock-label">Estoque</span>
+        <div className="flex items-center gap-2" role="group" aria-labelledby="stock-label">
           <button
             type="button"
             className="btn-outline h-11 w-11 !p-0 text-2xl leading-none"
-            onClick={() => setDelta((d) => clamp(d - 1))}
-            disabled={busy || delta <= min}
+            onClick={() => setTarget((t) => clamp(t - 1))}
+            disabled={busy || target <= 0}
             aria-label="Diminuir 1"
           >
             −
           </button>
           <input
-            id="delta"
+            id="stock-target"
             type="number"
             inputMode="numeric"
-            className={`input w-24 text-center text-lg font-bold ${delta > 0 ? "text-green-700" : delta < 0 ? "text-red-700" : ""}`}
-            value={delta}
-            min={min}
+            className="input w-24 text-center text-lg font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            value={target}
+            min={0}
             max={max}
-            onChange={(e) => setDelta(clamp(Number(e.target.value)))}
-            aria-labelledby="delta-label"
+            onChange={(e) => setTarget(clamp(Number(e.target.value)))}
+            onFocus={(e) => e.target.select()}
+            aria-labelledby="stock-label"
           />
           <button
             type="button"
             className="btn-outline h-11 w-11 !p-0 text-2xl leading-none"
-            onClick={() => setDelta((d) => clamp(d + 1))}
-            disabled={busy || delta >= max}
+            onClick={() => setTarget((t) => clamp(t + 1))}
+            disabled={busy || target >= max}
             aria-label="Aumentar 1"
           >
             +
           </button>
         </div>
-        <p className="mt-1 text-sm text-ink-soft" aria-live="polite">
-          {delta === 0 ? "Use + para entrada e − para saída" : <>Estoque vai de {currentStock} para <strong>{next}</strong></>}
+        <p className={`mt-1 text-sm font-semibold ${delta > 0 ? "text-green-700" : delta < 0 ? "text-red-700" : "text-ink-soft font-normal"}`} aria-live="polite">
+          {delta === 0 ? "Clique em + ou − para alterar" : delta > 0 ? `Entrada de ${delta} (era ${currentStock})` : `Saída de ${-delta} (era ${currentStock})`}
         </p>
       </div>
       <div className="min-w-48 flex-1">
         <label className="label" htmlFor="reason">Motivo</label>
         <input id="reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Compra de fornecedor, perda, inventário..." maxLength={160} required />
       </div>
-      <button className="btn-secondary mb-6" disabled={busy || delta === 0}>{busy ? "Salvando..." : "Ajustar estoque"}</button>
+      <button className="btn-secondary mb-6" disabled={busy || delta === 0}>{busy ? "Salvando..." : "Salvar estoque"}</button>
     </form>
   );
 }
