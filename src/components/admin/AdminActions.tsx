@@ -48,22 +48,70 @@ export function ActionButton({
   );
 }
 
-export function StockAdjust({ productId }: { productId: string }) {
-  const [delta, setDelta] = useState("");
-  const [reason, setReason] = useState("");
+/** Botão de exclusão com confirmação; depois de excluir, volta para `redirectTo` (ou recarrega a lista). */
+export function DeleteButton({
+  url,
+  itemName,
+  redirectTo,
+  label = "Excluir",
+  className = "btn-danger btn-sm",
+}: {
+  url: string;
+  itemName: string;
+  redirectTo?: string;
+  label?: string;
+  className?: string;
+}) {
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const toast = useToast();
   return (
-    <form
-      className="flex flex-wrap items-end gap-2"
-      onSubmit={async (e) => {
-        e.preventDefault();
+    <button
+      type="button"
+      className={className}
+      disabled={busy}
+      aria-label={`${label} ${itemName}`}
+      onClick={async () => {
+        if (!window.confirm(`Excluir "${itemName}" de vez?\n\nEssa ação não pode ser desfeita.`)) return;
         setBusy(true);
         try {
-          await api(`/api/admin/products/${productId}/stock`, { body: { delta: Number(delta), reason } });
+          await api(url, { method: "DELETE" });
+          toast("Excluído!");
+          if (redirectTo) router.push(redirectTo);
+          router.refresh();
+        } catch (e) {
+          toast(e instanceof Error ? e.message : "Erro", "error");
+          setBusy(false);
+        }
+      }}
+    >
+      {busy ? "Excluindo..." : label}
+    </button>
+  );
+}
+
+/** Ajuste de estoque com seletor: [−] quantidade [+]. Negativo = saída, positivo = entrada. */
+export function StockAdjust({ productId, currentStock }: { productId: string; currentStock: number }) {
+  const [delta, setDelta] = useState(0);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const toast = useToast();
+  const min = -currentStock;
+  const max = 9999;
+  const clamp = (n: number) => Math.min(max, Math.max(min, Number.isFinite(n) ? Math.trunc(n) : 0));
+  const next = currentStock + delta;
+  return (
+    <form
+      className="flex flex-wrap items-end gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (delta === 0) return;
+        setBusy(true);
+        try {
+          await api(`/api/admin/products/${productId}/stock`, { body: { delta, reason } });
           toast("Estoque ajustado!");
-          setDelta("");
+          setDelta(0);
           setReason("");
           router.refresh();
         } catch (err) {
@@ -74,14 +122,47 @@ export function StockAdjust({ productId }: { productId: string }) {
       }}
     >
       <div>
-        <label className="label" htmlFor="delta">Quantidade (+ entrada / − saída)</label>
-        <input id="delta" type="number" className="input w-40" value={delta} onChange={(e) => setDelta(e.target.value)} placeholder="ex.: 10 ou -2" required />
+        <span className="label" id="delta-label">Quantidade</span>
+        <div className="flex items-center gap-2" role="group" aria-labelledby="delta-label">
+          <button
+            type="button"
+            className="btn-outline h-11 w-11 !p-0 text-2xl leading-none"
+            onClick={() => setDelta((d) => clamp(d - 1))}
+            disabled={busy || delta <= min}
+            aria-label="Diminuir 1"
+          >
+            −
+          </button>
+          <input
+            id="delta"
+            type="number"
+            inputMode="numeric"
+            className={`input w-24 text-center text-lg font-bold ${delta > 0 ? "text-green-700" : delta < 0 ? "text-red-700" : ""}`}
+            value={delta}
+            min={min}
+            max={max}
+            onChange={(e) => setDelta(clamp(Number(e.target.value)))}
+            aria-labelledby="delta-label"
+          />
+          <button
+            type="button"
+            className="btn-outline h-11 w-11 !p-0 text-2xl leading-none"
+            onClick={() => setDelta((d) => clamp(d + 1))}
+            disabled={busy || delta >= max}
+            aria-label="Aumentar 1"
+          >
+            +
+          </button>
+        </div>
+        <p className="mt-1 text-sm text-ink-soft" aria-live="polite">
+          {delta === 0 ? "Use + para entrada e − para saída" : <>Estoque vai de {currentStock} para <strong>{next}</strong></>}
+        </p>
       </div>
       <div className="min-w-48 flex-1">
         <label className="label" htmlFor="reason">Motivo</label>
-        <input id="reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Compra de fornecedor, perda, inventário..." required />
+        <input id="reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Compra de fornecedor, perda, inventário..." maxLength={160} required />
       </div>
-      <button className="btn-secondary btn-sm" disabled={busy}>Ajustar</button>
+      <button className="btn-secondary mb-6" disabled={busy || delta === 0}>{busy ? "Salvando..." : "Ajustar estoque"}</button>
     </form>
   );
 }

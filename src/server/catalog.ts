@@ -209,6 +209,31 @@ export const stockAdjustSchema = z.object({
   reason: requiredText(160, "Motivo"),
 });
 
+/**
+ * Exclui um produto de vez (imagens, histórico de estoque e itens de carrinho vão junto).
+ * Produtos que já aparecem em pedidos NÃO podem ser excluídos, para não quebrar o
+ * histórico de vendas: nesses casos o caminho é desativar.
+ */
+export async function deleteProduct(id: string) {
+  return prisma.$transaction(async (tx) => {
+    const product = await tx.product.findUnique({ where: { id }, select: { id: true, name: true, sku: true, _count: { select: { orderItems: true } } } });
+    if (!product) throw notFound("Produto não encontrado.");
+    if (product._count.orderItems > 0) {
+      throw conflict("Este produto já foi vendido e não pode ser excluído. Desative-o para tirá-lo da loja.");
+    }
+    try {
+      await tx.product.delete({ where: { id } });
+    } catch (e) {
+      // Um pedido criado no mesmo instante também bloqueia a exclusão (chave estrangeira).
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2003") {
+        throw conflict("Este produto já foi vendido e não pode ser excluído. Desative-o para tirá-lo da loja.");
+      }
+      throw e;
+    }
+    return { name: product.name, sku: product.sku };
+  });
+}
+
 /** Ajuste atômico de estoque: nunca deixa negativo. */
 export async function adjustStock(productId: string, input: unknown, userId: string) {
   const { delta, reason } = stockAdjustSchema.parse(input);

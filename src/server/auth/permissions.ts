@@ -20,6 +20,7 @@ export const PERMISSIONS = {
   "customers:view": ["ADMIN", "STAFF"],
   "testimonials:write": ["ADMIN", "STAFF"],
   "uploads:write": ["ADMIN", "STAFF"],
+  "products:delete": ["ADMIN"],
   "prices:write": ["ADMIN"],
   "coupons:write": ["ADMIN"],
   "shipping:write": ["ADMIN"],
